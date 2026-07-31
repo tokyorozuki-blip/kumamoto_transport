@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="熊本県および近隣地域の医療機関向け 翌日患者搬送受け入れ可能数・条件登録ポータル">
+  <title>翌日患者受入・搬送調整ポータルシステム</title>
+  <!-- Google Fonts: Plus Jakarta Sans & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Remixicon for modern icons -->
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-dark">
+  <!-- App Container -->
+  <div class="app-container">
+    
+    <!-- Top Header Navigation -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand-badge">
+          <i class="ri-hospital-line"></i>
+          <span>熊本地域医療連携ネットワーク</span>
+        </div>
+        <h1 class="app-title">翌日患者搬送受入 総合ポータル</h1>
+      </div>
+
+      <div class="header-center">
+        <div class="live-clock" id="liveClock">
+          <i class="ri-time-line"></i>
+          <span id="currentTime">--:--:--</span>
+          <span class="cloud-sync-badge"><i class="ri-cloud-line"></i> クラウド同期中</span>
+          <span class="live-pulse">LIVE</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <button id="btnBackToHome" class="btn btn-ghost hidden" title="トップポータルへ戻る">
+          <i class="ri-home-4-line"></i> <span>トップ選択へ</span>
+        </button>
+        <button id="themeToggleBtn" class="btn btn-icon" title="テーマ切り替え">
+          <i class="ri-sun-line" id="themeIcon"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+
+      <!-- ====================================================================
+           MODE 1: TOP LANDING SELECTION (一番最初のページ)
+           ==================================================================== -->
+      <section id="portalLandingSection" class="portal-landing-section">
+        <div class="portal-hero">
+          <span class="portal-sub-tag">REALTIME CLOUD CONNECTED</span>
+          <h2>目的の操作を選択してください</h2>
+          <p>医療機関の受入状況登録、または広域搬送調整本部の管理画面へアクセスできます。<br>※ 入力内容はクラウドDBに保存され、管理画面にリアルタイムで自動反映されます。</p>
+        </div>
+
+        <div class="portal-cards-grid">
+          <!-- Choice 1: 受け入れ可能患者数入力 -->
+          <div id="choiceInputPortal" class="portal-choice-card card-hospital-input">
+            <div class="choice-icon">
+              <i class="ri-hospital-line"></i>
+            </div>
+            <div class="choice-content">
+              <span class="choice-role-badge">医療機関 担当者様</span>
+              <h3>受入可能患者数の入力</h3>
+              <p>一覧から自院を選択し、翌日の受入可否・受入可能枠数・注意事項・入力者氏名を登録します。</p>
+            </div>
+            <div class="choice-action">
+              <span>医療機関を選択して入力 <i class="ri-arrow-right-line"></i></span>
+            </div>
+          </div>
+
+          <!-- Choice 2: 搬送調整管理画面 -->
+          <a href="admin.html" class="portal-choice-card card-admin-panel" style="text-decoration:none;">
+            <div class="choice-icon">
+              <i class="ri-shield-user-line"></i>
+            </div>
+            <div class="choice-content">
+              <span class="choice-role-badge admin-badge-text">搬送調整本部 管理者様</span>
+              <h3>搬送調整 管理画面</h3>
+              <p>医療機関から登録された受入枠をリアルタイム自動反映で確認し、搬送調整済人数を入力・残枠数を管理します。</p>
+            </div>
+            <div class="choice-action">
+              <span>管理画面へアクセス (要パスワード) <i class="ri-arrow-right-line"></i></span>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           MODE 2: HOSPITAL SELECTION & ENTRY FORM (医療機関選択 & 入力画面)
+           ==================================================================== -->
+      <section id="hospitalEntrySection" class="hospital-entry-section hidden">
+        <div class="section-header-bar">
+          <div>
+            <h2><i class="ri-edit-box-line"></i> 医療機関の受入状況登録</h2>
+            <p>一覧から対象の医療機関を選択し、必要事項を入力して「更新」を押してください。入力結果はクラウドDB経由で管理画面へ自動反映されます。</p>
+          </div>
+          <button id="btnSwitchToOverview" class="btn btn-secondary">
+            <i class="ri-list-check-2"></i> 全施設の受入状況一覧を表示
+          </button>
+        </div>
+
+        <!-- Step 1: 医療機関の選択フォーム -->
+        <div class="hospital-select-card">
+          <div class="form-group">
+            <label for="selectHospitalDropdown" style="font-size:1.05rem;">
+              <i class="ri-search-line"></i> 1. 対象の医療機関を選択してください:
+            </label>
+            <select id="selectHospitalDropdown" class="form-control-select select-lg">
+              <option value="">-- 全33施設から医療機関を選択してください --</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Step 2: 選択された医療機関の必要事項入力フォーム -->
+        <div id="entryFormCard" class="entry-form-card hidden">
+          <div class="entry-form-header">
+            <div>
+              <span class="area-badge" id="selectedHospitalArea">--</span>
+              <h3 id="selectedHospitalName">--</h3>
+              <span class="phone-link" id="selectedHospitalPhone">--</span>
+            </div>
+            <div class="last-updated-badge" id="selectedHospitalLastUpdated">
+              最終更新: 未更新
+            </div>
+          </div>
+
+          <form id="standaloneEntryForm" onsubmit="return false;">
+            <div class="entry-form-body">
+
+              <!-- 可否プルダウン -->
+              <div class="form-group">
+                <label for="formPageAvailabilitySelect"><span class="required-star">*</span> 翌日の患者さんの受入可否:</label>
+                <select id="formPageAvailabilitySelect" class="form-control-select">
+                  <option value="possible">可能</option>
+                  <option value="impossible">不可</option>
+                </select>
+              </div>
+
+              <!-- 条件付き詳細入力 (不可の場合は非表示) -->
+              <div id="formPageConditionalContainer" class="conditional-fields">
+                <!-- 受入可能患者数 -->
+                <div class="form-group">
+                  <label for="formPageCapacityInput"><span class="required-star">*</span> 受入可能患者数（半角数字）:</label>
+                  <div class="number-input-group">
+                    <input type="number" id="formPageCapacityInput" class="form-control" min="0" max="999" placeholder="例: 2" autocomplete="off">
+                    <span class="unit-text">名</span>
+                  </div>
+                </div>
+
+                <!-- 備考・注意事項 -->
+                <div class="form-group">
+                  <label for="formPageNoteInput">受入れに関する備考・注意事項:</label>
+                  <textarea id="formPageNoteInput" rows="3" class="form-control-textarea" placeholder="記入例：保存加療のみ可能、女性のみ、合併症ある場合困難等（なしの場合は「なし」と記入）"></textarea>
+                </div>
+              </div>
+
+              <!-- 入力者氏名 -->
+              <div class="form-group">
+                <label for="formPageUpdaterNameInput"><span class="required-star">*</span> 入力者氏名:</label>
+                <input type="text" id="formPageUpdaterNameInput" class="form-control" placeholder="例：山田 太郎" autocomplete="off" required>
+              </div>
+
+            </div>
+
+            <div class="entry-form-footer">
+              <button type="submit" id="btnPageSubmitUpdate" class="btn btn-primary btn-lg">
+                <i class="ri-cloud-upload-line"></i> クラウドDBへ更新送信（管理画面へ自動反映）
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           MODE 3: FULL OVERVIEW LIST (全施設一覧表示モード)
+           ==================================================================== -->
+      <section id="hospitalOverviewSection" class="hospital-overview-section hidden">
+        <div class="section-header-bar">
+          <div>
+            <h2><i class="ri-list-check-2"></i> 全医療機関の翌日受入状況一覧</h2>
+            <p>すべての施設の登録枠数・搬送調整数・残り可能枠数をリアルタイム参照できます。</p>
+          </div>
+          <button id="btnSwitchToEntry" class="btn btn-primary">
+            <i class="ri-edit-box-line"></i> 医療機関を選択して入力
+          </button>
+        </div>
+
+        <!-- Dashboard Stats -->
+        <div class="dashboard-stats">
+          <div class="stat-card stat-total">
+            <div class="stat-icon-wrapper"><i class="ri-user-add-line"></i></div>
+            <div class="stat-info">
+              <span class="stat-label">翌日受入可能 総患者数</span>
+              <div class="stat-value"><span id="statTotalCapacity">0</span> <small>名</small></div>
+            </div>
+          </div>
+          <div class="stat-card stat-adjusted">
+            <div class="stat-icon-wrapper"><i class="ri-user-shared-line"></i></div>
+            <div class="stat-info">
+              <span class="stat-label">搬送調整済み人数</span>
+              <div class="stat-value"><span id="statTotalAdjusted">0</span> <small>名</small></div>
+            </div>
+          </div>
+          <div class="stat-card stat-remaining">
+            <div class="stat-icon-wrapper"><i class="ri-user-received-line"></i></div>
+            <div class="stat-info">
+              <span class="stat-label">残り搬送可能枠数</span>
+              <div class="stat-value"><span id="statTotalRemaining">0</span> <small>名</small></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls Section -->
+        <div class="controls-section">
+          <div class="search-box">
+            <i class="ri-search-2-line search-icon"></i>
+            <input type="text" id="searchInput" placeholder="医療機関名・電話番号・地域・注意事項・入力者で検索..." autocomplete="off">
+            <button id="clearSearchBtn" class="clear-search-btn hidden" aria-label="検索条件をクリア"><i class="ri-close-line"></i></button>
+          </div>
+
+          <div class="filters-group">
+            <div class="select-wrapper">
+              <i class="ri-map-pin-line select-icon"></i>
+              <select id="areaFilter"><option value="all">すべての地域 (全33施設)</option></select>
+            </div>
+            <div class="select-wrapper">
+              <i class="ri-filter-3-line select-icon"></i>
+              <select id="statusFilter">
+                <option value="all">すべての受入ステータス</option>
+                <option value="possible">【可能】のみ</option>
+                <option value="impossible">【不可】のみ</option>
+              </select>
+            </div>
+            <div class="select-wrapper">
+              <i class="ri-sort-desc select-icon"></i>
+              <select id="sortBy">
+                <option value="default">標準順 (リスト順)</option>
+                <option value="capacity-desc">受入枠数: 多い順</option>
+                <option value="updated-desc">更新日時: 新しい順</option>
+                <option value="name-asc">病院名: 昇順</option>
+              </select>
+            </div>
+            <div class="view-toggle-group">
+              <button id="viewGridBtn" class="btn-toggle active" title="カード表示"><i class="ri-grid-fill"></i></button>
+              <button id="viewTableBtn" class="btn-toggle" title="テーブル表示"><i class="ri-list-check-2"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Results Counter & Chips -->
+        <div class="results-bar">
+          <div class="results-count">該当施設: <strong id="resultCount">33</strong> 施設</div>
+          <div id="activeFilterChips" class="active-chips"></div>
+        </div>
+
+        <!-- Hospital Cards Grid View -->
+        <div id="hospitalGrid" class="hospital-grid-view"></div>
+
+        <!-- Hospital Table View -->
+        <div id="hospitalTableContainer" class="hospital-table-view hidden">
+          <div class="table-responsive">
+            <table class="hospital-table">
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>医療機関名</th>
+                  <th>地域</th>
+                  <th>電話番号</th>
+                  <th>翌日受入可否</th>
+                  <th>受入可能枠 (上限)</th>
+                  <th>搬送調整済み</th>
+                  <th>残り可能枠</th>
+                  <th>備考・注意事項</th>
+                  <th>最終更新者</th>
+                  <th>更新日時</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="hospitalTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="empty-state hidden">
+          <div class="empty-icon"><i class="ri-hospital-line"></i></div>
+          <h3>該当する医療機関が見つかりません</h3>
+          <p>検索キーワードや絞り込み条件を変更してお試しください。</p>
+          <button id="resetFiltersBtn" class="btn btn-primary">フィルターをリセット</button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>翌日患者受入・搬送調整ポータルシステム &copy; 2026 熊本地域医療ネットワーク連携</p>
+    </footer>
+
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Scripts -->
+  <script src="js/cloud-sync.js"></script>
+  <script src="js/hospitals.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="熊本県および近隣地域の医療機関 搬送調整管理者用ダッシュボード">
+  <title>搬送調整 管理者用画面 - 翌日患者受入・調整管理</title>
+  <!-- Google Fonts: Plus Jakarta Sans & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Remixicon for modern icons -->
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-dark">
+  <!-- App Container -->
+  <div class="app-container">
+    
+    <!-- Top Header Navigation -->
+    <header class="app-header admin-header">
+      <div class="header-left">
+        <div class="brand-badge admin-badge">
+          <i class="ri-shield-user-line"></i>
+          <span>搬送調整本部 管理者モード</span>
+        </div>
+        <h1 class="app-title">搬送調整 コントロールパネル</h1>
+      </div>
+
+      <div class="header-center">
+        <div class="live-clock" id="liveClock">
+          <i class="ri-time-line"></i>
+          <span id="currentTime">--:--:--</span>
+          <span class="cloud-sync-badge"><i class="ri-cloud-line"></i> リアルタイム自動連携中</span>
+          <span class="live-pulse">LIVE</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <a href="index.html" class="btn btn-secondary" title="医療機関入力画面へ切替">
+          <i class="ri-hospital-line"></i> <span>医療機関入力画面</span>
+        </a>
+        <button id="exportCsvBtn" class="btn btn-secondary" title="調整状況をCSV出力">
+          <i class="ri-file-download-line"></i> <span>CSV出力</span>
+        </button>
+        <button id="adminLogoutBtn" class="btn btn-ghost" title="管理者モードを終了">
+          <i class="ri-lock-line"></i> <span>ログアウト</span>
+        </button>
+        <button id="themeToggleBtn" class="btn btn-icon" title="テーマ切り替え">
+          <i class="ri-sun-line" id="themeIcon"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+
+      <!-- Dashboard Stats Summary Cards -->
+      <section class="dashboard-stats" aria-label="搬送調整統計ダッシュボード">
+        <div class="stat-card stat-total">
+          <div class="stat-icon-wrapper">
+            <i class="ri-hospital-line"></i>
+          </div>
+          <div class="stat-info">
+            <span class="stat-label">登録受入可能枠数 (上限)</span>
+            <div class="stat-value"><span id="adminStatTotalCapacity">0</span> <small>名</small></div>
+          </div>
+        </div>
+
+        <div class="stat-card stat-adjusted">
+          <div class="stat-icon-wrapper">
+            <i class="ri-user-shared-line"></i>
+          </div>
+          <div class="stat-info">
+            <span class="stat-label">搬送調整済み人数の合計</span>
+            <div class="stat-value"><span id="adminStatTotalAdjusted">0</span> <small>名</small></div>
+          </div>
+        </div>
+
+        <div class="stat-card stat-remaining">
+          <div class="stat-icon-wrapper">
+            <i class="ri-user-received-line"></i>
+          </div>
+          <div class="stat-info">
+            <span class="stat-label">残り搬送可能枠数</span>
+            <div class="stat-value"><span id="adminStatTotalRemaining">0</span> <small>名</small></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Controls & Filter Section -->
+      <section class="controls-section">
+        <div class="search-box">
+          <i class="ri-search-2-line search-icon"></i>
+          <input type="text" id="searchInput" placeholder="病院名・地域・注意事項・入力者で検索..." autocomplete="off">
+          <button id="clearSearchBtn" class="clear-search-btn hidden" aria-label="検索条件をクリア">
+            <i class="ri-close-line"></i>
+          </button>
+        </div>
+
+        <div class="filters-group">
+          <!-- Area Filter -->
+          <div class="select-wrapper">
+            <i class="ri-map-pin-line select-icon"></i>
+            <select id="areaFilter" aria-label="地域で絞り込み">
+              <option value="all">すべての地域 (全33施設)</option>
+            </select>
+          </div>
+
+          <!-- Remaining Status Filter -->
+          <div class="select-wrapper">
+            <i class="ri-filter-3-line select-icon"></i>
+            <select id="statusFilter" aria-label="残枠状況で絞り込み">
+              <option value="all">すべての残枠状況</option>
+              <option value="has_space">残り枠あり (残1名以上)</option>
+              <option value="full_adjusted">調整完了 (残0名)</option>
+              <option value="impossible">受入不可施設</option>
+            </select>
+          </div>
+
+          <!-- Sort Order -->
+          <div class="select-wrapper">
+            <i class="ri-sort-desc select-icon"></i>
+            <select id="sortBy" aria-label="並び替え">
+              <option value="default">標準順 (リスト順)</option>
+              <option value="remaining-desc">残枠数: 多い順</option>
+              <option value="adjusted-desc">調整済み数: 多い順</option>
+              <option value="capacity-desc">受入枠数 (上限): 多い順</option>
+              <option value="name-asc">病院名: 昇順</option>
+            </select>
+          </div>
+
+          <!-- View Mode Toggle -->
+          <div class="view-toggle-group">
+            <button id="viewGridBtn" class="btn-toggle active" title="カード表示" aria-label="カード表示">
+              <i class="ri-grid-fill"></i>
+            </button>
+            <button id="viewTableBtn" class="btn-toggle" title="テーブル表示" aria-label="テーブル表示">
+              <i class="ri-list-check-2"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Active Filter Chips & Counter Info -->
+      <div class="results-bar">
+        <div class="results-count">
+          該当施設: <strong id="resultCount">33</strong> 施設
+        </div>
+        <div id="activeFilterChips" class="active-chips"></div>
+      </div>
+
+      <!-- Admin Cards Container (Grid View) -->
+      <section id="hospitalGrid" class="hospital-grid-view">
+        <!-- JS dynamically renders cards here -->
+      </section>
+
+      <!-- Admin Table Container (Table View) -->
+      <section id="hospitalTableContainer" class="hospital-table-view hidden">
+        <div class="table-responsive">
+          <table class="hospital-table">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>医療機関名</th>
+                <th>地域</th>
+                <th>電話番号</th>
+                <th>受入可能枠 (上限)</th>
+                <th>搬送調整済み人数</th>
+                <th>残り搬送可能枠</th>
+                <th>備考・注意事項</th>
+                <th>医療機関最終更新</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="hospitalTableBody">
+              <!-- JS dynamically renders table rows here -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon"><i class="ri-hospital-line"></i></div>
+        <h3>該当する医療機関が見つかりません</h3>
+        <p>検索キーワードや絞り込み条件を変更してお試しください。</p>
+        <button id="resetFiltersBtn" class="btn btn-primary">フィルターをリセット</button>
+      </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>翌日搬送調整 管理者用コントロールパネル &copy; 2026 熊本地域医療ネットワーク連携</p>
+    </footer>
+
+  </div>
+
+  <!-- Admin Adjustment Modal Dialog -->
+  <div id="adminAdjustModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="adminModalTitle" class="modal-title"><i class="ri-user-shared-line"></i> 搬送調整人数の入力</h3>
+        <button id="closeAdminModalBtn" class="btn-modal-close" aria-label="閉じる"><i class="ri-close-line"></i></button>
+      </div>
+      <form id="adminAdjustForm" onsubmit="return false;">
+        <div class="modal-body">
+          <div class="modal-hospital-info">
+            <h4 id="adminModalHospitalName">--</h4>
+            <span id="adminModalHospitalArea" class="badge">--</span>
+          </div>
+
+          <div class="admin-capacity-notice-box">
+            <div class="notice-item">
+              <span class="notice-label">受入可能上限:</span>
+              <strong id="adminModalCapLimit" class="notice-value">0 名</strong>
+            </div>
+            <div class="notice-item">
+              <span class="notice-label">注意事項:</span>
+              <span id="adminModalNoteText" class="notice-note">なし</span>
+            </div>
+          </div>
+
+          <!-- Step: 搬送調整済み人数の入力 -->
+          <div class="form-group">
+            <label for="formAdjustedInput"><span class="required-star">*</span> 搬送調整済み人数 (上限: <span id="adminModalCapLimitText">0</span>名):</label>
+            <div class="number-input-group">
+              <input type="number" id="formAdjustedInput" class="form-control" min="0" max="999" placeholder="0" autocomplete="off" required>
+              <span class="unit-text">名 調整済み</span>
+            </div>
+            <small class="help-text">※ 受入可能人数を超える数字は入力できません。</small>
+          </div>
+
+          <!-- Live Remaining Preview -->
+          <div class="remaining-preview-box">
+            <span>残り搬送可能枠数:</span>
+            <strong id="adminModalRemainingPreview" class="remaining-value">0 名</strong>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelAdminModalBtn" class="btn btn-ghost">キャンセル</button>
+          <button type="submit" id="submitAdminAdjustBtn" class="btn btn-primary"><i class="ri-checkbox-circle-line"></i> 調整数を保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Password Authentication Modal -->
+  <div id="authModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="modal-card auth-modal-card">
+      <div class="modal-header">
+        <h3 id="authTitle" class="modal-title"><i class="ri-lock-password-line"></i> 管理者パスワード認証</h3>
+      </div>
+      <form id="authForm" onsubmit="return false;">
+        <div class="modal-body">
+          <p style="font-size:0.9rem; color:var(--text-muted);">
+            搬送調整管理者用ダッシュボードの閲覧・操作にはパスワード認証が必要です。
+          </p>
+          <div class="form-group" style="margin-top:0.5rem;">
+            <label for="authPasswordInput"><span class="required-star">*</span> パスワード:</label>
+            <input type="password" id="authPasswordInput" class="form-control" placeholder="パスワードを入力" autocomplete="current-password" required>
+          </div>
+          <div id="authErrorMessage" class="auth-error-msg hidden">
+            <i class="ri-error-warning-fill"></i> パスワードが正しくありません
+          </div>
+        </div>
+        <div class="modal-footer" style="justify-content:space-between;">
+          <a href="index.html" class="btn btn-ghost"><i class="ri-arrow-left-line"></i> 戻る</a>
+          <button type="submit" id="submitAuthBtn" class="btn btn-primary"><i class="ri-key-2-line"></i> 認証する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Scripts -->
+  <script src="js/cloud-sync.js"></script>
+  <script src="js/hospitals.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
